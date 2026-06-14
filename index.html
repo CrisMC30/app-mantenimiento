@@ -1,963 +1,1159 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Seguimiento de Mantenimiento</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.4.0/dist/tabler-icons.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-  <style>
-    /* ── Reset y base ── */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sistema de Mantenimiento de Flota</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.4.0/dist/tabler-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f5f4;--surface:#fff;--surface2:#f1efe8;--border:rgba(0,0,0,0.1);
+  --text:#1a1a18;--muted:#6b6b67;--radius:10px;
+  --blue:#378ADD;--blue-lt:#E6F1FB;--teal:#1D9E75;--teal-lt:#E1F5EE;
+  --purple:#7F77DD;--purple-lt:#EEEDFE;--green:#639922;--green-lt:#EAF3DE;
+  --amber:#BA7517;--amber-lt:#FAEEDA;--red:#A32D2D;--red-lt:#FCEBEB;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
 
-    :root {
-      --bg:       #f5f5f4;
-      --surface:  #ffffff;
-      --surface2: #f1efe8;
-      --border:   rgba(0,0,0,0.12);
-      --text:     #1a1a18;
-      --muted:    #6b6b67;
-      --radius:   10px;
+/* LOGIN */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px 36px;width:380px}
+.login-logo{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;margin-bottom:28px}
+.login-logo i{font-size:26px;color:var(--blue)}
 
-      --blue:     #378ADD;
-      --blue-lt:  #B5D4F4;
-      --teal:     #1D9E75;
-      --teal-lt:  #9FE1CB;
-      --purple:   #7F77DD;
-      --purple-lt:#CECBF6;
-      --green:    #639922;
-      --amber:    #BA7517;
-      --red:      #A32D2D;
-    }
+/* APP SHELL */
+.app{display:grid;grid-template-rows:56px 1fr;grid-template-columns:230px 1fr;height:100vh;display:none}
+.topbar{grid-column:1/-1;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;gap:12px}
+.brand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.brand i{font-size:20px;color:var(--blue)}
+.topbar-right{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.user-pill{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:4px 12px 4px 6px;font-size:13px}
+.avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;background:var(--blue-lt);color:var(--blue)}
+.master-badge{font-size:10px;font-weight:600;padding:1px 7px;border-radius:10px;background:#FAEEDA;color:#854F0B}
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
-      line-height: 1.5;
-      min-height: 100vh;
-    }
+/* SIDEBAR */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:12px 10px;overflow-y:auto}
+.sid-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:12px 8px 4px}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--muted);border:none;background:none;width:100%;text-align:left;transition:background .12s}
+.nav-btn:hover{background:var(--surface2);color:var(--text)}
+.nav-btn.on{background:var(--blue-lt);color:#185FA5;font-weight:600}
+.nav-btn i{font-size:17px;flex-shrink:0}
+.nav-count{margin-left:auto;background:var(--blue);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px}
 
-    /* ── Layout ── */
-    .app-shell {
-      display: grid;
-      grid-template-rows: 56px 1fr;
-      grid-template-columns: 220px 1fr;
-      height: 100vh;
-    }
+/* MAIN */
+.main{overflow-y:auto;padding:24px}
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:12px}
+.ph-left h1{font-size:19px;font-weight:700}
+.ph-left p{font-size:12px;color:var(--muted);margin-top:2px}
+.ph-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
 
-    /* ── Topbar ── */
-    .topbar {
-      grid-column: 1 / -1;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-    }
-    .topbar-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 15px;
-      font-weight: 600;
-    }
-    .topbar-brand i { font-size: 20px; color: var(--blue); }
-    .topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .user-chip {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 4px 12px 4px 6px;
-      cursor: pointer;
-      font-size: 13px;
-    }
-    .avatar {
-      width: 26px; height: 26px;
-      border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 600;
-      background: var(--blue-lt);
-      color: var(--blue);
-    }
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-outline{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn-success{background:#3B6D11;color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-sm{padding:5px 10px;font-size:12px}
 
-    /* ── Sidebar ── */
-    .sidebar {
-      background: var(--surface);
-      border-right: 1px solid var(--border);
-      padding: 16px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .sidebar-section {
-      font-size: 10px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      padding: 12px 10px 4px;
-    }
-    .nav-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 13px;
-      color: var(--muted);
-      border: none;
-      background: none;
-      width: 100%;
-      text-align: left;
-      transition: background 0.15s;
-    }
-    .nav-item:hover { background: var(--surface2); color: var(--text); }
-    .nav-item.active {
-      background: #E6F1FB;
-      color: #185FA5;
-      font-weight: 500;
-    }
-    .nav-item i { font-size: 17px; }
-    .nav-badge {
-      margin-left: auto;
-      background: var(--blue);
-      color: white;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 10px;
-    }
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.card+.card{margin-top:14px}
+.card-title{font-size:13px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:6px;color:var(--text)}
+.card-title i{font-size:15px;color:var(--muted)}
 
-    /* ── Main content ── */
-    .main {
-      overflow-y: auto;
-      padding: 24px;
-    }
+/* METRIC CARDS */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.mc-label{font-size:11px;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:5px}
+.mc-label i{font-size:14px}
+.mc-val{font-size:26px;font-weight:700}
+.mc-sub{font-size:11px;color:var(--muted);margin-top:2px}
 
-    /* ── Vistas (páginas) ── */
-    .view { display: none; }
-    .view.active { display: block; }
+/* TABLES */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.05);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface2)}
+.td-actions{display:flex;gap:6px}
 
-    /* ── Page header ── */
-    .page-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      margin-bottom: 24px;
-    }
-    .page-title { font-size: 20px; font-weight: 600; }
-    .page-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+/* BADGES */
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.b-ok{background:#EAF3DE;color:#3B6D11}
+.b-wip{background:#E6F1FB;color:#185FA5}
+.b-pend{background:#FAEEDA;color:#854F0B}
+.b-late{background:#FCEBEB;color:#7a1f1f}
+.b-master{background:#EEEDFE;color:#3C3489}
+.b-enc{background:#E1F5EE;color:#0F6E56}
 
-    /* ── Metric cards ── */
-    .metric-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .metric-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-    }
-    .metric-label {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .metric-label i { font-size: 14px; }
-    .metric-value { font-size: 28px; font-weight: 600; }
+/* FORMS */
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:4px}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:7px;font-size:13px;font-family:inherit;background:var(--bg);color:var(--text);transition:border-color .15s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--blue)}
+.fg textarea{height:72px;resize:vertical}
+.fg-err input,.fg-err select{border-color:var(--red)}
+.fg-row{display:grid;gap:12px}
+.fg-row-2{grid-template-columns:1fr 1fr}
+.fg-row-3{grid-template-columns:1fr 1fr 1fr}
+.range-row{display:flex;align-items:center;gap:10px}
+.range-row input[type=range]{flex:1}
+.range-val{font-size:14px;font-weight:700;color:var(--blue);min-width:36px;text-align:right}
 
-    /* ── Charts grid ── */
-    .charts-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    .chart-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-    }
-    .chart-title {
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .chart-title i { font-size: 15px; color: var(--muted); }
-    .legend {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .legend-dot {
-      width: 10px; height: 10px;
-      border-radius: 2px;
-      flex-shrink: 0;
-    }
+/* UPLOAD AREA */
+.upload-zone{border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;transition:border-color .15s;color:var(--muted);font-size:13px}
+.upload-zone:hover{border-color:var(--blue);color:var(--blue)}
+.upload-zone i{font-size:28px;display:block;margin-bottom:8px}
+.upload-zone.pending-tag{position:relative}
+.upload-zone.pending-tag::after{content:"Servidor pendiente";position:absolute;top:8px;right:8px;font-size:10px;font-weight:700;background:#FAEEDA;color:#854F0B;padding:2px 7px;border-radius:10px}
 
-    /* ── Activity feed ── */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
-    }
-    .card-title {
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .card-title i { font-size: 15px; color: var(--muted); }
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.charts-grid-3{grid-template-columns:1fr 1fr 1fr}
+.ch-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.ch-title{font-size:12px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:5px;color:var(--text)}
+.ch-title i{font-size:14px;color:var(--muted)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.leg-dot{width:9px;height:9px;border-radius:2px;flex-shrink:0}
 
-    .activity-item {
-      display: flex;
-      gap: 12px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-      align-items: flex-start;
-    }
-    .activity-item:last-child { border-bottom: none; }
-    .activity-icon {
-      width: 32px; height: 32px;
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-      font-size: 16px;
-    }
-    .activity-body { flex: 1; min-width: 0; }
-    .activity-task {
-      font-size: 13px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .activity-meta {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .activity-right { flex-shrink: 0; text-align: right; }
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:14px;width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column}
+.modal-lg{max-width:720px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border);flex-shrink:0}
+.modal-head h2{font-size:16px;font-weight:700}
+.modal-body{padding:22px;overflow-y:auto;flex:1}
+.modal-foot{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0}
+.close-btn{background:none;border:none;cursor:pointer;font-size:20px;color:var(--muted);line-height:1;padding:2px}
+.close-btn:hover{color:var(--text)}
 
-    /* ── Badges ── */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 500;
-      padding: 2px 8px;
-      border-radius: 20px;
-      white-space: nowrap;
-    }
-    .badge-ok     { background: #EAF3DE; color: #3B6D11; }
-    .badge-wip    { background: #E6F1FB; color: #185FA5; }
-    .badge-pend   { background: #FAEEDA; color: #854F0B; }
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:#27500A;color:#EAF3DE;padding:12px 16px;border-radius:9px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none;z-index:200}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.err{background:#7a1f1f;color:#FCEBEB}
 
-    /* ── Equipment cards ── */
-    .equip-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .equip-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-    }
-    .equip-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-    .equip-identity { display: flex; align-items: center; gap: 12px; }
-    .equip-icon {
-      width: 40px; height: 40px;
-      border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 20px;
-      flex-shrink: 0;
-    }
-    .equip-name { font-size: 15px; font-weight: 600; }
-    .equip-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .equip-pct  { font-size: 22px; font-weight: 700; }
-    .equip-pct-label { font-size: 11px; color: var(--muted); text-align: right; }
-    .pbar {
-      height: 8px;
-      border-radius: 4px;
-      background: var(--surface2);
-      overflow: hidden;
-      margin-bottom: 10px;
-    }
-    .pfill { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
-    .task-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 0;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
-      gap: 8px;
-    }
-    .task-row-name {
-      flex: 1;
-      min-width: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .task-row-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-      color: var(--muted);
-    }
+/* PROGRESS BAR */
+.pbar{height:7px;border-radius:4px;background:var(--surface2);overflow:hidden}
+.pfill{height:100%;border-radius:4px}
 
-    /* ── Filtros chip ── */
-    .filter-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-    .chip {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 5px 14px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .chip:hover { border-color: var(--blue); color: var(--blue); }
-    .chip.active {
-      background: #E6F1FB;
-      border-color: #B5D4F4;
-      color: #185FA5;
-      font-weight: 500;
-    }
-    .chip i { font-size: 13px; }
+/* EMPTY */
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:13px}
+.empty i{font-size:36px;display:block;margin-bottom:8px;opacity:.35}
 
-    /* ── Formulario nueva tarea ── */
-    .form-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      max-width: 680px;
-    }
-    .form-grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-    .form-group { margin-bottom: 16px; }
-    .form-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 5px;
-    }
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
-      width: 100%;
-      padding: 9px 12px;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      font-size: 13px;
-      font-family: inherit;
-      background: var(--bg);
-      color: var(--text);
-      transition: border-color 0.15s;
-    }
-    .form-group input:focus,
-    .form-group select:focus,
-    .form-group textarea:focus {
-      outline: none;
-      border-color: var(--blue);
-    }
-    .form-group textarea { height: 80px; resize: vertical; }
-    .range-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .range-row input[type=range] { flex: 1; }
-    .range-value {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--blue);
-      min-width: 38px;
-      text-align: right;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 10px 20px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-      transition: opacity 0.15s;
-    }
-    .btn:hover { opacity: 0.85; }
-    .btn-primary { background: var(--blue); color: white; }
-    .btn-block { width: 100%; justify-content: center; }
+/* FILTER BAR */
+.fbar{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;transition:all .12s}
+.chip:hover{border-color:var(--blue);color:var(--blue)}
+.chip.on{background:var(--blue-lt);border-color:#B5D4F4;color:#185FA5;font-weight:600}
+.chip i{font-size:13px}
 
-    /* ── Toast ── */
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: #27500A;
-      color: #EAF3DE;
-      padding: 12px 18px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      opacity: 0;
-      transform: translateY(12px);
-      transition: all 0.25s;
-      pointer-events: none;
-      z-index: 999;
-    }
-    .toast.show { opacity: 1; transform: translateY(0); }
+/* TASK CARD (encargado) */
+.task-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px}
+.task-card-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.task-icon{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.task-meta{font-size:11px;color:var(--muted);margin-top:3px}
+.task-footer{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+.deadline-ok{color:var(--green);font-size:12px;font-weight:600}
+.deadline-late{color:var(--red);font-size:12px;font-weight:600}
+.deadline-neutral{color:var(--muted);font-size:12px}
 
-    /* ── Empty state ── */
-    .empty {
-      text-align: center;
-      padding: 40px 20px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .empty i { font-size: 36px; display: block; margin-bottom: 10px; opacity: 0.4; }
-
-    /* ── Notif inline ── */
-    .alert-success {
-      background: #EAF3DE;
-      color: #27500A;
-      border: 1px solid #C0DD97;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 13px;
-      margin-bottom: 16px;
-      display: none;
-      align-items: center;
-      gap: 8px;
-    }
-  </style>
+/* DASHBOARD FILTER SELECT */
+.dash-filter{display:flex;align-items:center;gap:8px;font-size:13px}
+.dash-filter select{padding:6px 10px;border:1px solid var(--border);border-radius:7px;font-size:13px;background:var(--surface);color:var(--text)}
+</style>
 </head>
 <body>
 
-<div class="app-shell">
-
-  <!-- ── Topbar ── -->
-  <header class="topbar">
-    <div class="topbar-brand">
-      <i class="ti ti-tool"></i>
-      Mantenimiento de Flota
+<!-- ══ LOGIN ══ -->
+<div class="login-wrap" id="loginPage">
+  <div class="login-card">
+    <div class="login-logo"><i class="ti ti-tool"></i>Mantenimiento de Flota</div>
+    <div class="fg">
+      <label>Usuario</label>
+      <select id="loginUser"><option value="">Seleccionar usuario…</option></select>
     </div>
+    <div class="fg">
+      <label>Contraseña</label>
+      <input type="password" id="loginPass" placeholder="Ingresa tu contraseña" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <div id="loginErr" style="color:var(--red);font-size:12px;margin-bottom:10px;display:none"><i class="ti ti-alert-circle" style="vertical-align:-2px"></i> Contraseña incorrecta</div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()"><i class="ti ti-login"></i> Ingresar</button>
+    <p style="margin-top:16px;font-size:11px;color:var(--muted);text-align:center">Usuario maestro: <b>admin</b> / clave: <b>admin123</b><br>Encargados: clave <b>1234</b></p>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div class="app" id="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand"><i class="ti ti-tool"></i>Mantenimiento de Flota</div>
     <div class="topbar-right">
-      <span id="currentDate"></span>
-      <div class="user-chip" onclick="toggleUserMenu()">
-        <div class="avatar" id="avatarInitials">--</div>
-        <span id="currentUserLabel">Seleccionar usuario</span>
-        <i class="ti ti-chevron-down" style="font-size:13px"></i>
+      <span id="topDate" style="font-size:12px"></span>
+      <div class="user-pill">
+        <div class="avatar" id="topAvatar">--</div>
+        <span id="topName">—</span>
+        <span id="topBadge" class="master-badge" style="display:none">MAESTRO</span>
       </div>
+      <button class="btn btn-outline btn-sm" onclick="doLogout()"><i class="ti ti-logout"></i> Salir</button>
     </div>
   </header>
 
-  <!-- ── Sidebar ── -->
-  <nav class="sidebar">
-    <span class="sidebar-section">Vistas</span>
-    <button class="nav-item active" data-view="dashboard">
-      <i class="ti ti-layout-dashboard"></i> Dashboard
-    </button>
-    <button class="nav-item" data-view="equipos">
-      <i class="ti ti-tools"></i> Equipos
-      <span class="nav-badge" id="equipBadge">0</span>
-    </button>
-    <button class="nav-item" data-view="nueva">
-      <i class="ti ti-plus"></i> Nueva tarea
-    </button>
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar"></nav>
 
-    <span class="sidebar-section">Área</span>
-    <button class="nav-item" data-view="dashboard" id="areaFilter" onclick="filterByArea(this)">
-      <i class="ti ti-filter"></i> <span id="areaLabel">Todas las áreas</span>
-    </button>
-
-    <span class="sidebar-section">Usuarios</span>
-    <div id="userList"></div>
-  </nav>
-
-  <!-- ── Main ── -->
-  <main class="main">
-
-    <!-- Dashboard -->
-    <div class="view active" id="view-dashboard">
-      <div class="page-header">
-        <div>
-          <div class="page-title">Dashboard</div>
-          <div class="page-sub">Resumen general de mantenimiento</div>
-        </div>
-      </div>
-
-      <div class="metric-grid" id="metricGrid"></div>
-
-      <div class="charts-grid">
-        <div class="chart-card">
-          <div class="chart-title"><i class="ti ti-chart-bar"></i>Avance por tipo de equipo</div>
-          <div class="legend">
-            <div class="legend-item"><span class="legend-dot" style="background:#378ADD"></span>Camiones</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#1D9E75"></span>Generadores</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#7F77DD"></span>Drones</div>
-          </div>
-          <div style="position:relative;height:200px">
-            <canvas id="barChart" role="img" aria-label="Avance promedio por tipo de equipo"></canvas>
-          </div>
-        </div>
-        <div class="chart-card">
-          <div class="chart-title"><i class="ti ti-chart-donut"></i>Tareas por estado</div>
-          <div class="legend">
-            <div class="legend-item"><span class="legend-dot" style="background:#639922"></span>Completado</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#378ADD"></span>En progreso</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#BA7517"></span>Pendiente</div>
-          </div>
-          <div style="position:relative;height:200px">
-            <canvas id="donutChart" role="img" aria-label="Distribución de tareas por estado"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><i class="ti ti-history"></i>Actividad reciente</div>
-        <div id="recentList"></div>
-      </div>
-    </div>
-
-    <!-- Equipos -->
-    <div class="view" id="view-equipos">
-      <div class="page-header">
-        <div>
-          <div class="page-title">Equipos</div>
-          <div class="page-sub">Estado y avance por equipo</div>
-        </div>
-      </div>
-      <div class="filter-bar">
-        <button class="chip active" data-f="all"><i class="ti ti-list"></i>Todos</button>
-        <button class="chip" data-f="camion"><i class="ti ti-truck"></i>Camiones</button>
-        <button class="chip" data-f="generador"><i class="ti ti-bolt"></i>Generadores</button>
-        <button class="chip" data-f="dron"><i class="ti ti-drone"></i>Drones</button>
-      </div>
-      <div class="equip-grid" id="equipGrid"></div>
-    </div>
-
-    <!-- Nueva tarea -->
-    <div class="view" id="view-nueva">
-      <div class="page-header">
-        <div>
-          <div class="page-title">Registrar tarea</div>
-          <div class="page-sub">Carga el avance de mantenimiento de un equipo</div>
-        </div>
-      </div>
-      <div class="alert-success" id="alertOk">
-        <i class="ti ti-circle-check"></i> Tarea registrada correctamente
-      </div>
-      <div class="form-card">
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label for="fEquip">Equipo</label>
-            <select id="fEquip">
-              <option value="">Seleccionar...</option>
-              <option value="T001|Camión T-001|camion">Camión T-001</option>
-              <option value="T002|Camión T-002|camion">Camión T-002</option>
-              <option value="T003|Camión T-003|camion">Camión T-003</option>
-              <option value="GG001|Generador GG-001|generador">Generador GG-001</option>
-              <option value="GG002|Generador GG-002|generador">Generador GG-002</option>
-              <option value="D001|Dron DJI-001|dron">Dron DJI-001</option>
-              <option value="D002|Dron DJI-002|dron">Dron DJI-002</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="fStatus">Estado</label>
-            <select id="fStatus">
-              <option value="pendiente">Pendiente</option>
-              <option value="en_progreso">En progreso</option>
-              <option value="completado">Completado</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="fTask">Descripción de la tarea</label>
-          <input type="text" id="fTask" placeholder="Ej: Cambio de aceite y filtros" />
-        </div>
-        <div class="form-group">
-          <label>Avance</label>
-          <div class="range-row">
-            <input type="range" min="0" max="100" step="5" value="50" id="fProg" />
-            <span class="range-value" id="fProgVal">50%</span>
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="fNotes">Notas / Observaciones</label>
-          <textarea id="fNotes" placeholder="Ej: Esperando repuestos, próxima revisión el lunes..."></textarea>
-        </div>
-        <button class="btn btn-primary btn-block" onclick="submitTask()">
-          <i class="ti ti-check"></i> Registrar tarea
-        </button>
-      </div>
-    </div>
-
-  </main>
+  <!-- MAIN -->
+  <main class="main" id="main"></main>
 </div>
 
-<!-- Toast -->
-<div class="toast" id="toast"><i class="ti ti-circle-check"></i> <span id="toastMsg"></span></div>
+<!-- ══ MODAL ══ -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">—</h2>
+      <button class="close-btn" onclick="closeModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><i class="ti ti-circle-check"></i><span id="toastMsg"></span></div>
 
 <script>
-/* ── Datos semilla ── */
-const SEED = [
-  {id:1, equipId:"T001", equip:"Camión T-001", type:"camion", area:"Mecánica",    user:"Juan",  task:"Cambio de aceite y filtros",          status:"completado", progress:100, date:"2026-06-01", notes:"Completado sin novedad"},
-  {id:2, equipId:"T001", equip:"Camión T-001", type:"camion", area:"Eléctrica",   user:"María", task:"Revisión sistema eléctrico",           status:"en_progreso",progress:65,  date:"2026-06-08", notes:"Pendiente revisar alternador"},
-  {id:3, equipId:"T002", equip:"Camión T-002", type:"camion", area:"Mecánica",    user:"Ana",   task:"Cambio de neumáticos",                 status:"pendiente",  progress:0,   date:"2026-06-12", notes:""},
-  {id:4, equipId:"GG001",equip:"Generador GG-001",type:"generador",area:"Eléctrica",user:"María",task:"Mantenimiento preventivo 500h",       status:"completado", progress:100, date:"2026-06-03", notes:"Sin observaciones"},
-  {id:5, equipId:"GG002",equip:"Generador GG-002",type:"generador",area:"Mecánica",user:"Juan", task:"Cambio de correas y filtros",          status:"en_progreso",progress:40,  date:"2026-06-09", notes:"Esperando repuestos"},
-  {id:6, equipId:"D001", equip:"Dron DJI-001",  type:"dron",     area:"Operaciones",user:"Pedro",task:"Calibración de sensores IMU",        status:"completado", progress:100, date:"2026-06-05", notes:"Calibrado correctamente"},
-  {id:7, equipId:"D002", equip:"Dron DJI-002",  type:"dron",     area:"Operaciones",user:"Pedro",task:"Actualización de firmware v2.4",     status:"en_progreso",progress:80,  date:"2026-06-10", notes:"Instalada, pendiente prueba de vuelo"},
-  {id:8, equipId:"T003", equip:"Camión T-003",  type:"camion",   area:"Mecánica",   user:"Juan", task:"Revisión de frenos y suspensión",    status:"pendiente",  progress:0,   date:"2026-06-15", notes:""}
-];
+/* ══════════════════════════════════
+   SEED DATA
+══════════════════════════════════ */
+const TODAY = new Date().toISOString().slice(0,10);
+function dago(n){return new Date(Date.now()-n*864e5).toISOString().slice(0,10)}
+function dadd(n){return new Date(Date.now()+n*864e5).toISOString().slice(0,10)}
+function daysDiff(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
 
-const USERS = [
-  { name:"Juan",  area:"Mecánica",    color:"#378ADD" },
-  { name:"María", area:"Eléctrica",   color:"#7F77DD" },
-  { name:"Pedro", area:"Operaciones", color:"#1D9E75" },
-  { name:"Ana",   area:"Mecánica",    color:"#BA7517" }
-];
+const SEED = {
+  users:[
+    {id:'u0',name:'Administrador',role:'master',area:'Administración',email:'admin@empresa.cl',pass:'admin123'},
+    {id:'u1',name:'Juan Pérez',role:'enc',area:'Mecánica',email:'juan@empresa.cl',pass:'1234'},
+    {id:'u2',name:'María González',role:'enc',area:'Eléctrica',email:'maria@empresa.cl',pass:'1234'},
+    {id:'u3',name:'Pedro Silva',role:'enc',area:'Operaciones',email:'pedro@empresa.cl',pass:'1234'},
+    {id:'u4',name:'Ana Torres',role:'enc',area:'Mecánica',email:'ana@empresa.cl',pass:'1234'},
+  ],
+  fleet:[
+    {id:'f1',name:'Camión T-001',type:'camion',plate:'AB-1234',year:2020,model:'Mercedes Actros 2545',area:'Transporte'},
+    {id:'f2',name:'Camión T-002',type:'camion',plate:'CD-5678',year:2019,model:'Volvo FH 460',area:'Transporte'},
+    {id:'f3',name:'Camión T-003',type:'camion',plate:'EF-9012',year:2021,model:'Scania R500',area:'Transporte'},
+    {id:'f4',name:'Generador GG-001',type:'generador',plate:'GEN-001',year:2018,model:'Caterpillar 3516',area:'Planta'},
+    {id:'f5',name:'Generador GG-002',type:'generador',plate:'GEN-002',year:2020,model:'Cummins QSK60',area:'Planta'},
+    {id:'f6',name:'Dron DJI-001',type:'dron',plate:'DRN-001',year:2022,model:'DJI Matrice 300 RTK',area:'Operaciones'},
+    {id:'f7',name:'Dron DJI-002',type:'dron',plate:'DRN-002',year:2022,model:'DJI Matrice 300 RTK',area:'Operaciones'},
+  ],
+  maintTypes:[
+    {id:'m1',name:'Cambio de aceite y filtros',cat:'Preventivo',desc:'Aceite motor y filtros de aceite, combustible y aire',days:1},
+    {id:'m2',name:'Revisión sistema eléctrico',cat:'Preventivo',desc:'Alternador, batería, cableado y luces',days:2},
+    {id:'m3',name:'Cambio de neumáticos',cat:'Correctivo',desc:'Sustitución de neumáticos desgastados',days:1},
+    {id:'m4',name:'Mantenimiento preventivo 500h',cat:'Preventivo',desc:'Revisión completa cada 500 horas de operación',days:3},
+    {id:'m5',name:'Cambio de correas y filtros',cat:'Preventivo',desc:'Correas de distribución, alternador y filtros',days:2},
+    {id:'m6',name:'Calibración de sensores IMU',cat:'Preventivo',desc:'Calibración de unidad de medición inercial',days:1},
+    {id:'m7',name:'Actualización de firmware',cat:'Preventivo',desc:'Actualización software de vuelo y control',days:1},
+    {id:'m8',name:'Revisión de frenos y suspensión',cat:'Preventivo',desc:'Pastillas, discos y amortiguadores',days:2},
+  ],
+  tasks:[
+    {id:'t1',fleetId:'f1',mtId:'m1',uid:'u1',by:'u0',status:'completado',start:dago(20),estEnd:dago(15),actEnd:dago(16),prog:100,notes:'Sin novedad',files:[],created:dago(20)},
+    {id:'t2',fleetId:'f4',mtId:'m4',uid:'u2',by:'u0',status:'completado',start:dago(25),estEnd:dago(18),actEnd:dago(19),prog:100,notes:'Revisión completa OK',files:[],created:dago(25)},
+    {id:'t3',fleetId:'f6',mtId:'m6',uid:'u3',by:'u0',status:'completado',start:dago(15),estEnd:dago(10),actEnd:dago(11),prog:100,notes:'Calibrado correctamente',files:[],created:dago(15)},
+    {id:'t4',fleetId:'f2',mtId:'m2',uid:'u2',by:'u0',status:'completado',start:dago(30),estEnd:dago(22),actEnd:dago(18),prog:100,notes:'Demora por falta de repuestos',files:[],created:dago(30)},
+    {id:'t5',fleetId:'f5',mtId:'m5',uid:'u1',by:'u0',status:'completado',start:dago(28),estEnd:dago(20),actEnd:dago(15),prog:100,notes:'Tardanza por proveedor',files:[],created:dago(28)},
+    {id:'t6',fleetId:'f7',mtId:'m7',uid:'u3',by:'u0',status:'completado',start:dago(18),estEnd:dago(12),actEnd:dago(13),prog:100,notes:'Firmware v2.4 instalado',files:[],created:dago(18)},
+    {id:'t7',fleetId:'f3',mtId:'m8',uid:'u4',by:'u0',status:'en_progreso',start:dago(2),estEnd:dadd(3),actEnd:null,prog:45,notes:'En revisión de frenos delanteros',files:[],created:dago(2)},
+    {id:'t8',fleetId:'f7',mtId:'m7',uid:'u3',by:'u0',status:'en_progreso',start:dago(1),estEnd:dadd(2),actEnd:null,prog:70,notes:'',files:[],created:dago(1)},
+    {id:'t9',fleetId:'f1',mtId:'m3',uid:'u1',by:'u0',status:'en_progreso',start:dago(10),estEnd:dago(3),actEnd:null,prog:30,notes:'Esperando repuestos',files:[],created:dago(10)},
+    {id:'t10',fleetId:'f4',mtId:'m1',uid:'u2',by:'u0',status:'en_progreso',start:dago(8),estEnd:dago(2),actEnd:null,prog:60,notes:'Demora en llegada de filtros',files:[],created:dago(8)},
+    {id:'t11',fleetId:'f2',mtId:'m8',uid:'u4',by:'u0',status:'pendiente',start:dadd(1),estEnd:dadd(5),actEnd:null,prog:0,notes:'',files:[],created:dago(0)},
+    {id:'t12',fleetId:'f6',mtId:'m7',uid:'u3',by:'u0',status:'pendiente',start:dadd(2),estEnd:dadd(4),actEnd:null,prog:0,notes:'',files:[],created:dago(0)},
+    {id:'t13',fleetId:'f3',mtId:'m2',uid:'u1',by:'u0',status:'pendiente',start:dadd(3),estEnd:dadd(7),actEnd:null,prog:0,notes:'',files:[],created:dago(0)},
+    {id:'t14',fleetId:'f5',mtId:'m4',uid:'u2',by:'u0',status:'pendiente',start:dadd(5),estEnd:dadd(10),actEnd:null,prog:0,notes:'',files:[],created:dago(0)},
+  ]
+};
 
-/* ── Estado de la app ── */
-let data       = JSON.parse(localStorage.getItem('maint_v2') || 'null') || SEED;
-let curFilter  = 'all';
-let curUser    = null;
-let barInst    = null;
-let donutInst  = null;
+/* ══════════════════════════════════
+   DB (localStorage)
+══════════════════════════════════ */
+let DB = loadDB();
+function loadDB(){
+  try{return JSON.parse(localStorage.getItem('maint_db_v3'))||JSON.parse(JSON.stringify(SEED))}
+  catch{return JSON.parse(JSON.stringify(SEED))}
+}
+function saveDB(){localStorage.setItem('maint_db_v3',JSON.stringify(DB))}
+function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
-function save() { localStorage.setItem('maint_v2', JSON.stringify(data)); }
+/* ══════════════════════════════════
+   HELPERS
+══════════════════════════════════ */
+function tIcon(t){return{camion:'ti-truck',generador:'ti-bolt',dron:'ti-drone'}[t]||'ti-tool'}
+function tColor(t){return{camion:'#378ADD',generador:'#1D9E75',dron:'#7F77DD'}[t]||'#888'}
+function tBg(t){return{camion:'#E6F1FB',generador:'#E1F5EE',dron:'#EEEDFE'}[t]||'#f1efe8'}
 
-/* ── Helpers de color / icono ── */
-function tIcon(t)  { return {camion:'ti-truck', generador:'ti-bolt', dron:'ti-drone'}[t] || 'ti-tool'; }
-function tColor(t) { return {camion:'#378ADD',  generador:'#1D9E75', dron:'#7F77DD'}[t]  || '#888'; }
-function tFill(t)  { return {camion:'#E6F1FB',  generador:'#E1F5EE', dron:'#EEEDFE'}[t]  || '#F1EFE8'; }
+function taskStatus(t){
+  if(t.status==='completado') return t.actEnd>t.estEnd?'tarde':'ok';
+  if(t.estEnd<TODAY&&t.status!=='completado') return 'atrasado';
+  return t.status; // pendiente | en_progreso
+}
+function statusBadge(t){
+  const s=taskStatus(t);
+  const map={ok:'<span class="badge b-ok"><i class="ti ti-check" style="font-size:10px"></i> A tiempo</span>',
+    tarde:'<span class="badge b-late"><i class="ti ti-clock-x" style="font-size:10px"></i> Con retraso</span>',
+    atrasado:'<span class="badge b-late"><i class="ti ti-alarm" style="font-size:10px"></i> Atrasado</span>',
+    en_progreso:'<span class="badge b-wip"><i class="ti ti-loader" style="font-size:10px"></i> En progreso</span>',
+    pendiente:'<span class="badge b-pend"><i class="ti ti-clock" style="font-size:10px"></i> Pendiente</span>'};
+  return map[s]||'';
+}
+function getUser(id){return DB.users.find(u=>u.id===id)||{name:'—'}}
+function getFleet(id){return DB.fleet.find(f=>f.id===id)||{name:'—',type:'camion'}}
+function getMT(id){return DB.maintTypes.find(m=>m.id===id)||{name:'—'}}
 
-function sBadge(s) {
-  return {
-    completado:  '<span class="badge badge-ok">Completado</span>',
-    en_progreso: '<span class="badge badge-wip">En progreso</span>',
-    pendiente:   '<span class="badge badge-pend">Pendiente</span>'
-  }[s] || '';
+/* ══════════════════════════════════
+   AUTH
+══════════════════════════════════ */
+let CU=null; // current user
+
+function initLoginSelect(){
+  const sel=document.getElementById('loginUser');
+  sel.innerHTML='<option value="">Seleccionar usuario…</option>'+
+    DB.users.map(u=>`<option value="${u.id}">${u.name} — ${u.role==='master'?'Maestro':u.area}</option>`).join('');
 }
 
-/* ── Navegación ── */
-document.querySelectorAll('.nav-item[data-view]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    if (btn.id === 'areaFilter') return;
-    navigate(btn.dataset.view);
-  });
-});
-
-function navigate(viewId) {
-  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-  document.querySelector(`.nav-item[data-view="${viewId}"]`)?.classList.add('active');
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById('view-' + viewId)?.classList.add('active');
-  if (viewId === 'dashboard') renderDashboard();
-  if (viewId === 'equipos')   renderEquipment();
+function doLogin(){
+  const uid=document.getElementById('loginUser').value;
+  const pass=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginErr');
+  const user=DB.users.find(u=>u.id===uid);
+  if(!user||user.pass!==pass){err.style.display='flex';return}
+  err.style.display='none';
+  CU=user;
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('app').style.display='grid';
+  document.getElementById('topName').textContent=user.name;
+  document.getElementById('topAvatar').textContent=user.name.slice(0,2).toUpperCase();
+  document.getElementById('topBadge').style.display=user.role==='master'?'inline':'none';
+  document.getElementById('topDate').textContent=new Date().toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  buildSidebar();
+  navigate(user.role==='master'?'dashboard':'mis-tareas');
 }
 
-/* ── Filtros de equipo ── */
-document.querySelectorAll('.chip').forEach(c => {
-  c.addEventListener('click', () => {
-    document.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
-    c.classList.add('active');
-    curFilter = c.dataset.f;
-    renderEquipment();
-  });
-});
-
-/* ── Usuario ── */
-function toggleUserMenu() {
-  const opts = USERS.map(u =>
-    `<option value="${u.name}|${u.area}">${u.name} — ${u.area}</option>`
-  ).join('');
-  const sel = document.createElement('select');
-  sel.innerHTML = `<option value="">Sin usuario</option>${opts}`;
-  sel.value = curUser ? `${curUser.name}|${curUser.area}` : '';
-  sel.style.cssText = 'position:fixed;top:-999px';
-  document.body.appendChild(sel);
-  sel.addEventListener('change', e => {
-    const v = e.target.value;
-    if (v) {
-      const [name, area] = v.split('|');
-      setUser(name, area);
-    } else {
-      setUser(null, null);
-    }
-    sel.remove();
-  });
-  sel.focus();
-  sel.click();
+function doLogout(){
+  CU=null;
+  document.getElementById('app').style.display='none';
+  document.getElementById('loginPage').style.display='flex';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginUser').value='';
+  initLoginSelect();
 }
 
-function setUser(name, area) {
-  curUser = name ? { name, area } : null;
-  document.getElementById('currentUserLabel').textContent = name ? `${name} · ${area}` : 'Seleccionar usuario';
-  const initials = name ? name.slice(0,2).toUpperCase() : '--';
-  document.getElementById('avatarInitials').textContent = initials;
-  if (curUser) {
-    const u = USERS.find(x => x.name === name);
-    document.getElementById('avatarInitials').style.background = u ? u.color + '30' : '';
-    document.getElementById('avatarInitials').style.color      = u ? u.color : '';
+/* ══════════════════════════════════
+   SIDEBAR
+══════════════════════════════════ */
+let currentView='';
+function buildSidebar(){
+  const s=document.getElementById('sidebar');
+  if(CU.role==='master'){
+    s.innerHTML=`
+      <span class="sid-section">Gestión</span>
+      <button class="nav-btn" data-v="dashboard"><i class="ti ti-layout-dashboard"></i>Dashboard gerencial</button>
+      <button class="nav-btn" data-v="flota"><i class="ti ti-truck"></i>Flota <span class="nav-count" id="nc-flota">${DB.fleet.length}</span></button>
+      <button class="nav-btn" data-v="mantenimientos"><i class="ti ti-clipboard-list"></i>Tipos de mantenimiento <span class="nav-count" id="nc-mt">${DB.maintTypes.length}</span></button>
+      <button class="nav-btn" data-v="asignaciones"><i class="ti ti-link"></i>Asignaciones <span class="nav-count" id="nc-asig">${DB.tasks.length}</span></button>
+      <span class="sid-section">Administración</span>
+      <button class="nav-btn" data-v="usuarios"><i class="ti ti-users"></i>Usuarios <span class="nav-count" id="nc-usr">${DB.users.filter(u=>u.role==='enc').length}</span></button>`;
+  } else {
+    const myTasks=DB.tasks.filter(t=>t.uid===CU.id);
+    const pending=myTasks.filter(t=>t.status!=='completado').length;
+    s.innerHTML=`
+      <span class="sid-section">Mis actividades</span>
+      <button class="nav-btn" data-v="mis-tareas"><i class="ti ti-checklist"></i>Mis tareas <span class="nav-count" id="nc-mine">${pending}</span></button>
+      <button class="nav-btn" data-v="mi-dashboard"><i class="ti ti-chart-bar"></i>Mi dashboard</button>`;
   }
+  s.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.v)));
 }
 
-/* ── Sidebar usuarios ── */
-function renderUserList() {
-  document.getElementById('userList').innerHTML = USERS.map(u => `
-    <button class="nav-item" onclick="setUser('${u.name}','${u.area}')">
-      <div style="width:22px;height:22px;border-radius:50%;background:${u.color}20;color:${u.color};font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">${u.name.slice(0,2).toUpperCase()}</div>
-      <span style="font-size:12px">${u.name} <span style="opacity:.6">· ${u.area}</span></span>
-    </button>
-  `).join('');
+function navigate(view){
+  currentView=view;
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  const views={
+    dashboard:renderDashboard,
+    flota:renderFlota,
+    mantenimientos:renderMantenimientos,
+    asignaciones:renderAsignaciones,
+    usuarios:renderUsuarios,
+    'mis-tareas':renderMisTareas,
+    'mi-dashboard':renderMiDashboard
+  };
+  (views[view]||renderDashboard)();
 }
 
-/* ── Dashboard ── */
-function renderDashboard() {
-  renderMetrics();
-  renderBarChart();
-  renderDonutChart();
-  renderRecent();
+function refreshCounts(){
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+  set('nc-flota',DB.fleet.length);
+  set('nc-mt',DB.maintTypes.length);
+  set('nc-asig',DB.tasks.length);
+  set('nc-usr',DB.users.filter(u=>u.role==='enc').length);
+  const mine=DB.tasks.filter(t=>t.uid===CU?.id&&t.status!=='completado').length;
+  set('nc-mine',mine);
 }
 
-function renderMetrics() {
-  const total = data.length;
-  const done  = data.filter(x => x.status === 'completado').length;
-  const wip   = data.filter(x => x.status === 'en_progreso').length;
-  const pend  = data.filter(x => x.status === 'pendiente').length;
-  document.getElementById('metricGrid').innerHTML = `
-    <div class="metric-card">
-      <div class="metric-label"><i class="ti ti-clipboard-list" style="color:#888"></i>Total tareas</div>
-      <div class="metric-value" style="color:var(--text)">${total}</div>
+/* ══════════════════════════════════
+   CHARTS helper
+══════════════════════════════════ */
+const chartInst={};
+function mkChart(id,config){
+  if(chartInst[id])chartInst[id].destroy();
+  chartInst[id]=new Chart(document.getElementById(id),config);
+}
+
+/* ══════════════════════════════════
+   DASHBOARD GERENCIAL
+══════════════════════════════════ */
+let dashUserId='all';
+function renderDashboard(){
+  const main=document.getElementById('main');
+  const encList=DB.users.filter(u=>u.role==='enc');
+  main.innerHTML=`
+    <div class="ph">
+      <div class="ph-left"><h1>Dashboard gerencial</h1><p>Seguimiento general de mantenimiento de flota</p></div>
+      <div class="dash-filter">
+        <i class="ti ti-filter" style="color:var(--muted)"></i>
+        <select id="dashUserSel" onchange="dashUserId=this.value;renderDashboard()">
+          <option value="all">Todos los encargados</option>
+          ${encList.map(u=>`<option value="${u.id}" ${dashUserId===u.id?'selected':''}>${u.name}</option>`).join('')}
+        </select>
+      </div>
     </div>
-    <div class="metric-card">
-      <div class="metric-label"><i class="ti ti-circle-check" style="color:#639922"></i>Completadas</div>
-      <div class="metric-value" style="color:#3B6D11">${done}</div>
+    <div class="metrics" id="dashMetrics"></div>
+    <div class="charts-grid" style="margin-bottom:14px">
+      <div class="ch-box">
+        <div class="ch-title"><i class="ti ti-chart-donut"></i>Distribución por estado</div>
+        <div class="legend">
+          <span class="leg-item"><span class="leg-dot" style="background:#639922"></span>A tiempo</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#E24B4A"></span>Con retraso</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#378ADD"></span>En progreso</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#BA7517"></span>Pendiente</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#F09595"></span>Atrasado</span>
+        </div>
+        <div style="position:relative;height:200px"><canvas id="chDonut" role="img" aria-label="Distribución de tareas por estado"></canvas></div>
+      </div>
+      <div class="ch-box">
+        <div class="ch-title"><i class="ti ti-users"></i>Tareas por encargado</div>
+        <div style="position:relative;height:220px"><canvas id="chUsers" role="img" aria-label="Tareas por encargado"></canvas></div>
+      </div>
     </div>
-    <div class="metric-card">
-      <div class="metric-label"><i class="ti ti-loader" style="color:#378ADD"></i>En progreso</div>
-      <div class="metric-value" style="color:#185FA5">${wip}</div>
+    <div class="charts-grid" style="margin-bottom:14px">
+      <div class="ch-box">
+        <div class="ch-title"><i class="ti ti-clock"></i>Promedio días de cierre por tipo</div>
+        <div style="position:relative;height:220px"><canvas id="chAvgDays" role="img" aria-label="Promedio de días de cierre por tipo de mantenimiento"></canvas></div>
+      </div>
+      <div class="ch-box">
+        <div class="ch-title"><i class="ti ti-trending-up"></i>Tendencia mensual de cierres</div>
+        <div style="position:relative;height:220px"><canvas id="chTrend" role="img" aria-label="Tendencia mensual de tareas cerradas"></canvas></div>
+      </div>
     </div>
-    <div class="metric-card">
-      <div class="metric-label"><i class="ti ti-clock" style="color:#BA7517"></i>Pendientes</div>
-      <div class="metric-value" style="color:#854F0B">${pend}</div>
+    <div class="card">
+      <div class="card-title"><i class="ti ti-list-details"></i>Detalle de tareas activas</div>
+      <div class="tbl-wrap" id="dashTable"></div>
     </div>`;
-}
 
-function renderBarChart() {
-  const types  = ['camion', 'generador', 'dron'];
-  const labels = ['Camiones', 'Generadores', 'Drones'];
-  const avg    = types.map(t => {
-    const it = data.filter(x => x.type === t);
-    return it.length ? Math.round(it.reduce((s,x) => s + x.progress, 0) / it.length) : 0;
+  // Restore select
+  document.getElementById('dashUserSel').value=dashUserId;
+
+  // Filter tasks
+  let tasks=DB.tasks;
+  if(dashUserId!=='all') tasks=tasks.filter(t=>t.uid===dashUserId);
+
+  // Metrics
+  const done=tasks.filter(t=>t.status==='completado');
+  const okCount=done.filter(t=>t.actEnd<=t.estEnd).length;
+  const lateCount=done.filter(t=>t.actEnd>t.estEnd).length;
+  const wip=tasks.filter(t=>t.status==='en_progreso');
+  const delayed=wip.filter(t=>t.estEnd<TODAY);
+  const pending=tasks.filter(t=>t.status==='pendiente');
+  const avgDays=done.length?Math.round(done.reduce((s,t)=>s+daysDiff(t.start,t.actEnd),0)/done.length):0;
+
+  document.getElementById('dashMetrics').innerHTML=`
+    <div class="mc"><div class="mc-label"><i class="ti ti-clipboard-list" style="color:var(--muted)"></i>Total tareas</div><div class="mc-val">${tasks.length}</div></div>
+    <div class="mc"><div class="mc-label"><i class="ti ti-circle-check" style="color:var(--green)"></i>A tiempo</div><div class="mc-val" style="color:#3B6D11">${okCount}</div></div>
+    <div class="mc"><div class="mc-label"><i class="ti ti-clock-x" style="color:var(--red)"></i>Con retraso</div><div class="mc-val" style="color:var(--red)">${lateCount}</div></div>
+    <div class="mc"><div class="mc-label"><i class="ti ti-loader" style="color:var(--blue)"></i>En progreso</div><div class="mc-val" style="color:#185FA5">${wip.length}</div><div class="mc-sub">${delayed.length} atrasada(s)</div></div>
+    <div class="mc"><div class="mc-label"><i class="ti ti-clock" style="color:var(--amber)"></i>Pendientes</div><div class="mc-val" style="color:#854F0B">${pending.length}</div></div>
+    <div class="mc"><div class="mc-label"><i class="ti ti-calendar-time" style="color:var(--muted)"></i>Prom. días cierre</div><div class="mc-val">${avgDays}<span style="font-size:14px;font-weight:400"> días</span></div></div>`;
+
+  // Donut chart
+  mkChart('chDonut',{type:'doughnut',
+    data:{labels:['A tiempo','Con retraso','En progreso','Pendiente','Atrasado'],
+      datasets:[{data:[okCount,lateCount,wip.length-delayed.length,pending.length,delayed.length],
+        backgroundColor:['#C0DD97','#F09595','#B5D4F4','#FAC775','#F7C1C1'],
+        borderColor:['#639922','#E24B4A','#378ADD','#BA7517','#A32D2D'],borderWidth:1.5}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false}}}});
+
+  // Tasks by user (horizontal bar stacked)
+  const encFiltered=dashUserId==='all'?DB.users.filter(u=>u.role==='enc'):[DB.users.find(u=>u.id===dashUserId)].filter(Boolean);
+  const uLabels=encFiltered.map(u=>u.name.split(' ')[0]);
+  const uOk=encFiltered.map(u=>DB.tasks.filter(t=>t.uid===u.id&&t.status==='completado'&&t.actEnd<=t.estEnd).length);
+  const uLate=encFiltered.map(u=>DB.tasks.filter(t=>t.uid===u.id&&t.status==='completado'&&t.actEnd>t.estEnd).length);
+  const uWip=encFiltered.map(u=>DB.tasks.filter(t=>t.uid===u.id&&t.status==='en_progreso').length);
+  const uPend=encFiltered.map(u=>DB.tasks.filter(t=>t.uid===u.id&&t.status==='pendiente').length);
+  const barH=Math.max(180,encFiltered.length*50+60);
+  document.querySelector('#chUsers').parentElement.style.height=barH+'px';
+  mkChart('chUsers',{type:'bar',
+    data:{labels:uLabels,datasets:[
+      {label:'A tiempo',data:uOk,backgroundColor:'#C0DD97',borderColor:'#639922',borderWidth:1},
+      {label:'Con retraso',data:uLate,backgroundColor:'#F09595',borderColor:'#E24B4A',borderWidth:1},
+      {label:'En progreso',data:uWip,backgroundColor:'#B5D4F4',borderColor:'#378ADD',borderWidth:1},
+      {label:'Pendiente',data:uPend,backgroundColor:'#FAC775',borderColor:'#BA7517',borderWidth:1},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:8,boxWidth:9,boxHeight:9}}},scales:{x:{stacked:true,ticks:{font:{size:10}}},y:{stacked:true,ticks:{font:{size:11}}}}}});
+
+  // Avg days by type
+  const typeDone=DB.tasks.filter(t=>t.status==='completado');
+  const mtIds=[...new Set(typeDone.map(t=>t.mtId))];
+  const mtLabels=mtIds.map(id=>getMT(id).name.slice(0,22)+'…');
+  const mtAvg=mtIds.map(id=>{
+    const items=typeDone.filter(t=>t.mtId===id);
+    return items.length?Math.round(items.reduce((s,t)=>s+daysDiff(t.start,t.actEnd),0)/items.length):0;
   });
-  if (barInst) barInst.destroy();
-  barInst = new Chart(document.getElementById('barChart'), {
-    type: 'bar',
-    data: { labels, datasets: [{ data: avg, backgroundColor: ['#B5D4F4','#9FE1CB','#CECBF6'], borderColor: ['#378ADD','#1D9E75','#7F77DD'], borderWidth: 1.5, borderRadius: 5 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min:0, max:100, ticks: { callback: v => v+'%', font:{size:11} }, grid: { color:'rgba(0,0,0,0.06)' } }, x: { ticks: { font:{size:12} }, grid: { display:false } } } }
+  document.querySelector('#chAvgDays').parentElement.style.height=Math.max(180,mtIds.length*36+60)+'px';
+  mkChart('chAvgDays',{type:'bar',
+    data:{labels:mtLabels,datasets:[{label:'Días promedio',data:mtAvg,backgroundColor:'#CECBF6',borderColor:'#7F77DD',borderWidth:1.5,borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,.05)'}},y:{ticks:{font:{size:10}},grid:{display:false}}}}});
+
+  // Monthly trend
+  const months={};
+  DB.tasks.filter(t=>t.status==='completado'&&t.actEnd).forEach(t=>{
+    const m=t.actEnd.slice(0,7);
+    if(!months[m])months[m]={ok:0,late:0};
+    t.actEnd<=t.estEnd?months[m].ok++:months[m].late++;
   });
+  const mKeys=Object.keys(months).sort();
+  const mLabels=mKeys.map(k=>{const[y,m]=k.split('-');return new Date(y,m-1).toLocaleDateString('es-CL',{month:'short',year:'2-digit'})});
+  mkChart('chTrend',{type:'bar',
+    data:{labels:mLabels,datasets:[
+      {label:'A tiempo',data:mKeys.map(k=>months[k].ok),backgroundColor:'#C0DD97',borderColor:'#639922',borderWidth:1.5,borderRadius:3},
+      {label:'Con retraso',data:mKeys.map(k=>months[k].late),backgroundColor:'#F09595',borderColor:'#E24B4A',borderWidth:1.5,borderRadius:3},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:8,boxWidth:9,boxHeight:9}}},scales:{x:{stacked:true,ticks:{font:{size:10}},grid:{display:false}},y:{stacked:true,ticks:{font:{size:10},stepSize:1},grid:{color:'rgba(0,0,0,.05)'}}}}});
+
+  // Active tasks table
+  const active=tasks.filter(t=>t.status!=='completado').sort((a,b)=>a.estEnd.localeCompare(b.estEnd));
+  document.getElementById('dashTable').innerHTML=active.length?`
+    <table><thead><tr>
+      <th>Equipo</th><th>Mantenimiento</th><th>Encargado</th>
+      <th>Inicio</th><th>Fecha est. cierre</th><th>Estado</th><th>Avance</th>
+    </tr></thead><tbody>
+    ${active.map(t=>{
+      const f=getFleet(t.fleetId),u=getUser(t.uid),m=getMT(t.mtId);
+      const s=taskStatus(t);
+      return`<tr>
+        <td><div style="display:flex;align-items:center;gap:8px">
+          <span style="width:28px;height:28px;border-radius:6px;background:${tBg(f.type)};display:flex;align-items:center;justify-content:center;font-size:14px;color:${tColor(f.type)}"><i class="ti ${tIcon(f.type)}"></i></span>
+          ${f.name}</div></td>
+        <td>${m.name}</td>
+        <td>${u.name}</td>
+        <td>${t.start}</td>
+        <td style="color:${s==='atrasado'?'var(--red)':'var(--text)'};font-weight:${s==='atrasado'?700:400}">${t.estEnd}</td>
+        <td>${statusBadge(t)}</td>
+        <td><div style="display:flex;align-items:center;gap:6px;min-width:80px">
+          <div class="pbar" style="flex:1"><div class="pfill" style="width:${t.prog}%;background:${tColor(f.type)}"></div></div>
+          <span style="font-size:11px;color:var(--muted);min-width:24px">${t.prog}%</span>
+        </div></td>
+      </tr>`}).join('')}
+    </tbody></table>`:
+    '<div class="empty"><i class="ti ti-check"></i>No hay tareas activas</div>';
 }
 
-function renderDonutChart() {
-  const d = data.filter(x => x.status === 'completado').length;
-  const w = data.filter(x => x.status === 'en_progreso').length;
-  const p = data.filter(x => x.status === 'pendiente').length;
-  if (donutInst) donutInst.destroy();
-  donutInst = new Chart(document.getElementById('donutChart'), {
-    type: 'doughnut',
-    data: { labels: ['Completado','En progreso','Pendiente'], datasets: [{ data:[d,w,p], backgroundColor:['#C0DD97','#B5D4F4','#FAC775'], borderColor:['#639922','#378ADD','#BA7517'], borderWidth:1.5 }] },
-    options: { responsive: true, maintainAspectRatio: false, cutout:'68%', plugins: { legend: { position:'right', labels: { font:{size:11}, padding:12, boxWidth:10, boxHeight:10 } } } }
-  });
+/* ══════════════════════════════════
+   MI DASHBOARD (encargado)
+══════════════════════════════════ */
+function renderMiDashboard(){
+  const tasks=DB.tasks.filter(t=>t.uid===CU.id);
+  const done=tasks.filter(t=>t.status==='completado');
+  const ok=done.filter(t=>t.actEnd<=t.estEnd).length;
+  const late=done.filter(t=>t.actEnd>t.estEnd).length;
+  const wip=tasks.filter(t=>t.status==='en_progreso').length;
+  const pend=tasks.filter(t=>t.status==='pendiente').length;
+  const delayed=tasks.filter(t=>t.status!=='completado'&&t.estEnd<TODAY).length;
+  document.getElementById('main').innerHTML=`
+    <div class="ph"><div class="ph-left"><h1>Mi dashboard</h1><p>Tu desempeño personal de mantenimiento</p></div></div>
+    <div class="metrics">
+      <div class="mc"><div class="mc-label"><i class="ti ti-clipboard-list" style="color:var(--muted)"></i>Total asignadas</div><div class="mc-val">${tasks.length}</div></div>
+      <div class="mc"><div class="mc-label"><i class="ti ti-circle-check" style="color:var(--green)"></i>Completadas a tiempo</div><div class="mc-val" style="color:#3B6D11">${ok}</div></div>
+      <div class="mc"><div class="mc-label"><i class="ti ti-clock-x" style="color:var(--red)"></i>Completadas tarde</div><div class="mc-val" style="color:var(--red)">${late}</div></div>
+      <div class="mc"><div class="mc-label"><i class="ti ti-alarm" style="color:var(--red)"></i>Atrasadas</div><div class="mc-val" style="color:var(--red)">${delayed}</div></div>
+      <div class="mc"><div class="mc-label"><i class="ti ti-loader" style="color:var(--blue)"></i>En progreso</div><div class="mc-val" style="color:#185FA5">${wip}</div></div>
+      <div class="mc"><div class="mc-label"><i class="ti ti-clock" style="color:var(--amber)"></i>Pendientes</div><div class="mc-val" style="color:#854F0B">${pend}</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="ch-box">
+        <div class="ch-title"><i class="ti ti-chart-donut"></i>Mis tareas por estado</div>
+        <div style="position:relative;height:200px"><canvas id="chMiDonut" role="img" aria-label="Mis tareas por estado"></canvas></div>
+      </div>
+      <div class="ch-box">
+        <div class="ch-title"><i class="ti ti-trending-up"></i>Tendencia mensual</div>
+        <div style="position:relative;height:200px"><canvas id="chMiTrend" role="img" aria-label="Mis cierres por mes"></canvas></div>
+      </div>
+    </div>`;
+  mkChart('chMiDonut',{type:'doughnut',
+    data:{labels:['A tiempo','Con retraso','En progreso','Pendiente','Atrasado'],
+      datasets:[{data:[ok,late,wip-delayed,pend,delayed],backgroundColor:['#C0DD97','#F09595','#B5D4F4','#FAC775','#F7C1C1'],borderColor:['#639922','#E24B4A','#378ADD','#BA7517','#A32D2D'],borderWidth:1.5}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:8,boxWidth:9,boxHeight:9}}}}});
+  const months={};
+  done.forEach(t=>{const m=t.actEnd.slice(0,7);if(!months[m])months[m]={ok:0,late:0};t.actEnd<=t.estEnd?months[m].ok++:months[m].late++});
+  const mKeys=Object.keys(months).sort();
+  mkChart('chMiTrend',{type:'bar',
+    data:{labels:mKeys.map(k=>{const[y,m]=k.split('-');return new Date(y,m-1).toLocaleDateString('es-CL',{month:'short',year:'2-digit'})}),
+      datasets:[{label:'A tiempo',data:mKeys.map(k=>months[k].ok),backgroundColor:'#C0DD97',borderColor:'#639922',borderWidth:1.5,borderRadius:3},{label:'Con retraso',data:mKeys.map(k=>months[k].late),backgroundColor:'#F09595',borderColor:'#E24B4A',borderWidth:1.5,borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:8,boxWidth:9}}},scales:{x:{stacked:true,ticks:{font:{size:10}},grid:{display:false}},y:{stacked:true,ticks:{font:{size:10},stepSize:1}}}}});
 }
 
-function renderRecent() {
-  const sorted = [...data].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 6);
-  document.getElementById('recentList').innerHTML = sorted.map(d => `
-    <div class="activity-item">
-      <div class="activity-icon" style="background:${tFill(d.type)};color:${tColor(d.type)}">
-        <i class="ti ${tIcon(d.type)}"></i>
+/* ══════════════════════════════════
+   FLOTA
+══════════════════════════════════ */
+function renderFlota(){
+  document.getElementById('main').innerHTML=`
+    <div class="ph">
+      <div class="ph-left"><h1>Flota</h1><p>${DB.fleet.length} equipo(s) registrado(s)</p></div>
+      <div class="ph-actions">
+        <button class="btn btn-outline" onclick="downloadTemplate('flota')"><i class="ti ti-download"></i>Plantilla Excel</button>
+        <button class="btn btn-outline" onclick="document.getElementById('excelFlota').click()"><i class="ti ti-upload"></i>Importar Excel</button>
+        <input type="file" id="excelFlota" accept=".xlsx,.xls" style="display:none" onchange="importExcel(this,'flota')"/>
+        <button class="btn btn-primary" onclick="openFlotaForm()"><i class="ti ti-plus"></i>Agregar equipo</button>
       </div>
-      <div class="activity-body">
-        <div class="activity-task">${d.task}</div>
-        <div class="activity-meta">${d.equip} &middot; ${d.area} &middot; <strong>${d.user}</strong></div>
-      </div>
-      <div class="activity-right">
-        ${sBadge(d.status)}
-        <div style="font-size:11px;color:var(--muted);margin-top:4px">${d.date}</div>
-      </div>
-    </div>`).join('') || '<div class="empty"><i class="ti ti-inbox"></i>Sin actividad registrada</div>';
+    </div>
+    <div class="card"><div class="tbl-wrap">
+      <table><thead><tr><th>Nombre</th><th>Tipo</th><th>Patente/ID</th><th>Año</th><th>Modelo</th><th>Área</th><th>Tareas</th><th></th></tr></thead>
+      <tbody id="flotaBody"></tbody></table>
+    </div></div>`;
+  renderFlotaBody();
 }
 
-/* ── Equipos ── */
-function renderEquipment() {
-  const filtered = curFilter === 'all' ? data : data.filter(x => x.type === curFilter);
-  const ids = [...new Set(filtered.map(x => x.equipId))];
-  document.getElementById('equipBadge').textContent = [...new Set(data.map(x=>x.equipId))].length;
+function renderFlotaBody(){
+  const tbody=document.getElementById('flotaBody');
+  if(!tbody)return;
+  tbody.innerHTML=DB.fleet.map(f=>{
+    const tc=DB.tasks.filter(t=>t.fleetId===f.id).length;
+    return`<tr>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <span style="width:28px;height:28px;border-radius:6px;background:${tBg(f.type)};display:flex;align-items:center;justify-content:center;color:${tColor(f.type)}"><i class="ti ${tIcon(f.type)}"></i></span>
+        <strong>${f.name}</strong></div></td>
+      <td><span class="badge" style="background:${tBg(f.type)};color:${tColor(f.type)}">${f.type}</span></td>
+      <td><code style="font-size:12px">${f.plate}</code></td>
+      <td>${f.year||'—'}</td><td>${f.model||'—'}</td><td>${f.area||'—'}</td>
+      <td><span class="badge b-wip">${tc} tarea(s)</span></td>
+      <td class="td-actions">
+        <button class="btn btn-outline btn-sm" onclick="openFlotaForm('${f.id}')"><i class="ti ti-edit"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteFlota('${f.id}')"><i class="ti ti-trash"></i></button>
+      </td></tr>`}).join('')||'<tr><td colspan="8"><div class="empty"><i class="ti ti-truck"></i>Sin equipos registrados</div></td></tr>';
+}
 
-  document.getElementById('equipGrid').innerHTML = ids.map(eid => {
-    const tasks = data.filter(x => x.equipId === eid);
-    const f     = tasks[0];
-    const avg   = Math.round(tasks.reduce((s,t) => s + t.progress, 0) / tasks.length);
-    const done  = tasks.filter(t => t.status === 'completado').length;
-    const wip   = tasks.filter(t => t.status === 'en_progreso').length;
+function openFlotaForm(id=null){
+  const f=id?DB.fleet.find(x=>x.id===id):null;
+  openModal(f?'Editar equipo':'Nuevo equipo',`
+    <div class="fg"><label>Nombre</label><input id="ff-name" value="${f?.name||''}" placeholder="Ej: Camión T-004"/></div>
+    <div class="fg-row fg-row-2">
+      <div class="fg"><label>Tipo</label><select id="ff-type">
+        <option value="camion" ${f?.type==='camion'?'selected':''}>Camión</option>
+        <option value="generador" ${f?.type==='generador'?'selected':''}>Generador</option>
+        <option value="dron" ${f?.type==='dron'?'selected':''}>Dron</option>
+      </select></div>
+      <div class="fg"><label>Patente / ID</label><input id="ff-plate" value="${f?.plate||''}" placeholder="AB-1234"/></div>
+    </div>
+    <div class="fg-row fg-row-2">
+      <div class="fg"><label>Año</label><input id="ff-year" type="number" value="${f?.year||''}" placeholder="2020"/></div>
+      <div class="fg"><label>Área</label><input id="ff-area" value="${f?.area||''}" placeholder="Transporte"/></div>
+    </div>
+    <div class="fg"><label>Modelo</label><input id="ff-model" value="${f?.model||''}" placeholder="Mercedes Actros 2545"/></div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+     <button class="btn btn-primary" onclick="saveFlota('${id||''}')"><i class="ti ti-check"></i>Guardar</button>`);
+}
 
-    const rows = tasks.slice(0, 3).map(t => `
-      <div class="task-row">
-        <span class="task-row-name">${t.task}</span>
-        <div class="task-row-meta">
-          <span>${t.area}</span>
-          ${sBadge(t.status)}
-          <span style="min-width:30px;text-align:right">${t.progress}%</span>
+function saveFlota(id){
+  const name=document.getElementById('ff-name').value.trim();
+  if(!name){toast('El nombre es obligatorio','err');return}
+  const obj={id:id||uid(),name,type:document.getElementById('ff-type').value,
+    plate:document.getElementById('ff-plate').value.trim(),year:+document.getElementById('ff-year').value||null,
+    model:document.getElementById('ff-model').value.trim(),area:document.getElementById('ff-area').value.trim()};
+  if(id){const i=DB.fleet.findIndex(f=>f.id===id);DB.fleet[i]=obj}else{DB.fleet.push(obj)}
+  saveDB();closeModal();renderFlotaBody();refreshCounts();
+  toast(id?'Equipo actualizado':'Equipo agregado');
+}
+
+function deleteFlota(id){
+  if(!confirm('¿Eliminar este equipo? Se eliminarán también sus tareas asignadas.'))return;
+  DB.fleet=DB.fleet.filter(f=>f.id!==id);
+  DB.tasks=DB.tasks.filter(t=>t.fleetId!==id);
+  saveDB();renderFlotaBody();refreshCounts();toast('Equipo eliminado');
+}
+
+/* ══════════════════════════════════
+   TIPOS DE MANTENIMIENTO
+══════════════════════════════════ */
+function renderMantenimientos(){
+  document.getElementById('main').innerHTML=`
+    <div class="ph">
+      <div class="ph-left"><h1>Tipos de mantenimiento</h1><p>${DB.maintTypes.length} tipo(s) registrado(s)</p></div>
+      <div class="ph-actions">
+        <button class="btn btn-outline" onclick="downloadTemplate('mant')"><i class="ti ti-download"></i>Plantilla Excel</button>
+        <button class="btn btn-outline" onclick="document.getElementById('excelMant').click()"><i class="ti ti-upload"></i>Importar Excel</button>
+        <input type="file" id="excelMant" accept=".xlsx,.xls" style="display:none" onchange="importExcel(this,'mant')"/>
+        <button class="btn btn-primary" onclick="openMantForm()"><i class="ti ti-plus"></i>Agregar tipo</button>
+      </div>
+    </div>
+    <div class="card"><div class="tbl-wrap">
+      <table><thead><tr><th>Nombre</th><th>Categoría</th><th>Descripción</th><th>Días est.</th><th>Usos</th><th></th></tr></thead>
+      <tbody id="mantBody"></tbody></table>
+    </div></div>`;
+  renderMantBody();
+}
+
+function renderMantBody(){
+  const tbody=document.getElementById('mantBody');if(!tbody)return;
+  tbody.innerHTML=DB.maintTypes.map(m=>{
+    const uses=DB.tasks.filter(t=>t.mtId===m.id).length;
+    return`<tr>
+      <td><strong>${m.name}</strong></td>
+      <td><span class="badge ${m.cat==='Preventivo'?'b-wip':'b-pend'}">${m.cat}</span></td>
+      <td style="max-width:220px;color:var(--muted);font-size:12px">${m.desc||'—'}</td>
+      <td>${m.days||'—'} día(s)</td>
+      <td><span class="badge b-ok">${uses}</span></td>
+      <td class="td-actions">
+        <button class="btn btn-outline btn-sm" onclick="openMantForm('${m.id}')"><i class="ti ti-edit"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteMant('${m.id}')"><i class="ti ti-trash"></i></button>
+      </td></tr>`}).join('')||'<tr><td colspan="6"><div class="empty"><i class="ti ti-clipboard-list"></i>Sin tipos registrados</div></td></tr>';
+}
+
+function openMantForm(id=null){
+  const m=id?DB.maintTypes.find(x=>x.id===id):null;
+  openModal(m?'Editar tipo de mantenimiento':'Nuevo tipo de mantenimiento',`
+    <div class="fg"><label>Nombre</label><input id="mf-name" value="${m?.name||''}" placeholder="Ej: Cambio de aceite"/></div>
+    <div class="fg-row fg-row-2">
+      <div class="fg"><label>Categoría</label><select id="mf-cat">
+        <option value="Preventivo" ${m?.cat==='Preventivo'?'selected':''}>Preventivo</option>
+        <option value="Correctivo" ${m?.cat==='Correctivo'?'selected':''}>Correctivo</option>
+        <option value="Predictivo" ${m?.cat==='Predictivo'?'selected':''}>Predictivo</option>
+      </select></div>
+      <div class="fg"><label>Días estimados</label><input id="mf-days" type="number" min="1" value="${m?.days||1}"/></div>
+    </div>
+    <div class="fg"><label>Descripción</label><textarea id="mf-desc">${m?.desc||''}</textarea></div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+     <button class="btn btn-primary" onclick="saveMant('${id||''}')"><i class="ti ti-check"></i>Guardar</button>`);
+}
+
+function saveMant(id){
+  const name=document.getElementById('mf-name').value.trim();
+  if(!name){toast('El nombre es obligatorio','err');return}
+  const obj={id:id||uid(),name,cat:document.getElementById('mf-cat').value,
+    days:+document.getElementById('mf-days').value||1,desc:document.getElementById('mf-desc').value.trim()};
+  if(id){const i=DB.maintTypes.findIndex(m=>m.id===id);DB.maintTypes[i]=obj}else{DB.maintTypes.push(obj)}
+  saveDB();closeModal();renderMantBody();refreshCounts();toast(id?'Tipo actualizado':'Tipo agregado');
+}
+
+function deleteMant(id){
+  if(!confirm('¿Eliminar este tipo de mantenimiento?'))return;
+  DB.maintTypes=DB.maintTypes.filter(m=>m.id!==id);
+  saveDB();renderMantBody();refreshCounts();toast('Tipo eliminado');
+}
+
+/* ══════════════════════════════════
+   ASIGNACIONES
+══════════════════════════════════ */
+let asigFilter='all';
+function renderAsignaciones(){
+  document.getElementById('main').innerHTML=`
+    <div class="ph">
+      <div class="ph-left"><h1>Asignaciones</h1><p>${DB.tasks.length} tarea(s) en total</p></div>
+      <div class="ph-actions">
+        <button class="btn btn-primary" onclick="openAsigForm()"><i class="ti ti-plus"></i>Nueva asignación</button>
+      </div>
+    </div>
+    <div class="fbar">
+      <button class="chip ${asigFilter==='all'?'on':''}" onclick="asigFilter='all';renderAsignaciones()">Todas</button>
+      <button class="chip ${asigFilter==='pendiente'?'on':''}" onclick="asigFilter='pendiente';renderAsignaciones()"><i class="ti ti-clock"></i>Pendientes</button>
+      <button class="chip ${asigFilter==='en_progreso'?'on':''}" onclick="asigFilter='en_progreso';renderAsignaciones()"><i class="ti ti-loader"></i>En progreso</button>
+      <button class="chip ${asigFilter==='completado'?'on':''}" onclick="asigFilter='completado';renderAsignaciones()"><i class="ti ti-check"></i>Completadas</button>
+      <button class="chip ${asigFilter==='atrasado'?'on':''}" onclick="asigFilter='atrasado';renderAsignaciones()"><i class="ti ti-alarm"></i>Atrasadas</button>
+    </div>
+    <div class="card"><div class="tbl-wrap">
+      <table><thead><tr><th>Equipo</th><th>Mantenimiento</th><th>Encargado</th><th>Inicio</th><th>Est. cierre</th><th>Estado</th><th>Avance</th><th></th></tr></thead>
+      <tbody id="asigBody"></tbody></table>
+    </div></div>`;
+  renderAsigBody();
+}
+
+function renderAsigBody(){
+  const tbody=document.getElementById('asigBody');if(!tbody)return;
+  let tasks=DB.tasks;
+  if(asigFilter!=='all'){
+    tasks=tasks.filter(t=>{
+      const s=taskStatus(t);
+      if(asigFilter==='atrasado')return s==='atrasado';
+      if(asigFilter==='completado')return t.status==='completado';
+      return t.status===asigFilter;
+    });
+  }
+  tbody.innerHTML=tasks.map(t=>{
+    const f=getFleet(t.fleetId),u=getUser(t.uid),m=getMT(t.mtId),s=taskStatus(t);
+    return`<tr>
+      <td><div style="display:flex;align-items:center;gap:7px">
+        <span style="width:26px;height:26px;border-radius:5px;background:${tBg(f.type)};display:flex;align-items:center;justify-content:center;color:${tColor(f.type)};font-size:13px"><i class="ti ${tIcon(f.type)}"></i></span>
+        ${f.name}</div></td>
+      <td style="font-size:12px">${m.name}</td>
+      <td>${u.name}<br><span style="font-size:11px;color:var(--muted)">${u.area||''}</span></td>
+      <td style="font-size:12px">${t.start}</td>
+      <td style="font-size:12px;color:${s==='atrasado'?'var(--red)':'inherit'};font-weight:${s==='atrasado'?700:400}">${t.estEnd}</td>
+      <td>${statusBadge(t)}</td>
+      <td><div style="display:flex;align-items:center;gap:5px;min-width:70px">
+        <div class="pbar" style="flex:1"><div class="pfill" style="width:${t.prog}%;background:${tColor(f.type)}"></div></div>
+        <span style="font-size:11px;color:var(--muted)">${t.prog}%</span></div></td>
+      <td class="td-actions">
+        <button class="btn btn-outline btn-sm" onclick="openAsigForm('${t.id}')"><i class="ti ti-edit"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteAsig('${t.id}')"><i class="ti ti-trash"></i></button>
+      </td></tr>`}).join('')||`<tr><td colspan="8"><div class="empty"><i class="ti ti-clipboard"></i>Sin asignaciones</div></td></tr>`;
+}
+
+function openAsigForm(id=null){
+  const t=id?DB.tasks.find(x=>x.id===id):null;
+  const fleetOpts=DB.fleet.map(f=>`<option value="${f.id}" ${t?.fleetId===f.id?'selected':''}>${f.name}</option>`).join('');
+  const mtOpts=DB.maintTypes.map(m=>`<option value="${m.id}" ${t?.mtId===m.id?'selected':''}>${m.name}</option>`).join('');
+  const encOpts=DB.users.filter(u=>u.role==='enc').map(u=>`<option value="${u.id}" ${t?.uid===u.id?'selected':''}>${u.name} — ${u.area}</option>`).join('');
+  openModal(t?'Editar asignación':'Nueva asignación',`
+    <div class="fg"><label>Equipo <span style="color:var(--red)">*</span></label>
+      <select id="af-fleet">${fleetOpts||'<option value="">Sin equipos — agrega en Flota primero</option>'}</select></div>
+    <div class="fg"><label>Tipo de mantenimiento <span style="color:var(--red)">*</span></label>
+      <select id="af-mt">${mtOpts||'<option value="">Sin tipos — agrega en Mantenimientos primero</option>'}</select></div>
+    <div class="fg"><label>Encargado <span style="color:var(--red)">*</span></label>
+      <select id="af-uid">${encOpts||'<option value="">Sin encargados — crea usuarios primero</option>'}</select></div>
+    <div class="fg-row fg-row-2">
+      <div class="fg"><label>Fecha inicio</label><input id="af-start" type="date" value="${t?.start||TODAY}"/></div>
+      <div class="fg"><label>Fecha est. cierre</label><input id="af-end" type="date" value="${t?.estEnd||dadd(3)}"/></div>
+    </div>
+    <div class="fg"><label>Notas iniciales</label><textarea id="af-notes">${t?.notes||''}</textarea></div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+     <button class="btn btn-primary" onclick="saveAsig('${id||''}')"><i class="ti ti-check"></i>Guardar</button>`);
+}
+
+function saveAsig(id){
+  const fleetId=document.getElementById('af-fleet').value;
+  const mtId=document.getElementById('af-mt').value;
+  const uidVal=document.getElementById('af-uid').value;
+  if(!fleetId||!mtId||!uidVal){toast('Completa todos los campos obligatorios','err');return}
+  const obj={id:id||uid(),fleetId,mtId,uid:uidVal,by:CU.id,
+    status:id?(DB.tasks.find(t=>t.id===id)?.status||'pendiente'):'pendiente',
+    start:document.getElementById('af-start').value,
+    estEnd:document.getElementById('af-end').value,
+    actEnd:id?(DB.tasks.find(t=>t.id===id)?.actEnd||null):null,
+    prog:id?(DB.tasks.find(t=>t.id===id)?.prog||0):0,
+    notes:document.getElementById('af-notes').value.trim(),
+    files:id?(DB.tasks.find(t=>t.id===id)?.files||[]):[],
+    created:id?(DB.tasks.find(t=>t.id===id)?.created||TODAY):TODAY};
+  if(id){const i=DB.tasks.findIndex(t=>t.id===id);DB.tasks[i]=obj}else{DB.tasks.push(obj)}
+  saveDB();closeModal();renderAsigBody();refreshCounts();toast(id?'Asignación actualizada':'Tarea asignada');
+}
+
+function deleteAsig(id){
+  if(!confirm('¿Eliminar esta asignación?'))return;
+  DB.tasks=DB.tasks.filter(t=>t.id!==id);
+  saveDB();renderAsigBody();refreshCounts();toast('Asignación eliminada');
+}
+
+/* ══════════════════════════════════
+   USUARIOS
+══════════════════════════════════ */
+function renderUsuarios(){
+  document.getElementById('main').innerHTML=`
+    <div class="ph">
+      <div class="ph-left"><h1>Usuarios</h1><p>${DB.users.filter(u=>u.role==='enc').length} encargado(s) registrado(s)</p></div>
+      <div class="ph-actions"><button class="btn btn-primary" onclick="openUserForm()"><i class="ti ti-user-plus"></i>Nuevo encargado</button></div>
+    </div>
+    <div class="card"><div class="tbl-wrap">
+      <table><thead><tr><th>Nombre</th><th>Rol</th><th>Área</th><th>Email</th><th>Tareas asignadas</th><th>Clave temporal</th><th></th></tr></thead>
+      <tbody id="usrBody"></tbody></table>
+    </div></div>`;
+  renderUsrBody();
+}
+
+function renderUsrBody(){
+  const tbody=document.getElementById('usrBody');if(!tbody)return;
+  tbody.innerHTML=DB.users.map(u=>{
+    const tc=DB.tasks.filter(t=>t.uid===u.id).length;
+    const isMaster=u.role==='master';
+    return`<tr>
+      <td><div style="display:flex;align-items:center;gap:8px">
+        <div class="avatar" style="width:30px;height:30px;font-size:11px;flex-shrink:0">${u.name.slice(0,2).toUpperCase()}</div>
+        <strong>${u.name}</strong></div></td>
+      <td><span class="badge ${isMaster?'b-master':'b-enc'}">${isMaster?'Maestro':'Encargado'}</span></td>
+      <td>${u.area||'—'}</td>
+      <td style="font-size:12px;color:var(--muted)">${u.email||'—'}</td>
+      <td><span class="badge b-wip">${tc}</span></td>
+      <td><code style="font-size:12px;background:var(--surface2);padding:2px 6px;border-radius:4px">${u.pass}</code></td>
+      <td class="td-actions">
+        ${!isMaster?`<button class="btn btn-outline btn-sm" onclick="openUserForm('${u.id}')"><i class="ti ti-edit"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')"><i class="ti ti-trash"></i></button>`:'<span style="color:var(--muted);font-size:11px">Admin</span>'}
+      </td></tr>`}).join('');
+}
+
+function openUserForm(id=null){
+  const u=id?DB.users.find(x=>x.id===id):null;
+  openModal(u?'Editar encargado':'Nuevo encargado',`
+    <div class="fg"><label>Nombre completo</label><input id="uf-name" value="${u?.name||''}" placeholder="Ej: Carlos Rodríguez"/></div>
+    <div class="fg-row fg-row-2">
+      <div class="fg"><label>Área</label><input id="uf-area" value="${u?.area||''}" placeholder="Mecánica"/></div>
+      <div class="fg"><label>Email</label><input id="uf-email" type="email" value="${u?.email||''}" placeholder="usuario@empresa.cl"/></div>
+    </div>
+    <div class="fg"><label>Contraseña</label><input id="uf-pass" value="${u?.pass||'1234'}" placeholder="1234"/></div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+     <button class="btn btn-primary" onclick="saveUser('${id||''}')"><i class="ti ti-check"></i>Guardar</button>`);
+}
+
+function saveUser(id){
+  const name=document.getElementById('uf-name').value.trim();
+  if(!name){toast('El nombre es obligatorio','err');return}
+  const obj={id:id||uid(),name,role:'enc',area:document.getElementById('uf-area').value.trim(),
+    email:document.getElementById('uf-email').value.trim(),pass:document.getElementById('uf-pass').value||'1234'};
+  if(id){const i=DB.users.findIndex(u=>u.id===id);DB.users[i]=obj}else{DB.users.push(obj)}
+  saveDB();closeModal();renderUsrBody();refreshCounts();initLoginSelect();toast(id?'Usuario actualizado':'Encargado creado');
+}
+
+function deleteUser(id){
+  if(!confirm('¿Eliminar este usuario?'))return;
+  DB.users=DB.users.filter(u=>u.id!==id);
+  saveDB();renderUsrBody();refreshCounts();initLoginSelect();toast('Usuario eliminado');
+}
+
+/* ══════════════════════════════════
+   MIS TAREAS (encargado)
+══════════════════════════════════ */
+let miFilter='all';
+function renderMisTareas(){
+  const myTasks=DB.tasks.filter(t=>t.uid===CU.id);
+  document.getElementById('main').innerHTML=`
+    <div class="ph">
+      <div class="ph-left"><h1>Mis tareas</h1><p>${myTasks.length} tarea(s) asignada(s)</p></div>
+    </div>
+    <div class="fbar">
+      <button class="chip ${miFilter==='all'?'on':''}" onclick="miFilter='all';renderMisTareas()">Todas</button>
+      <button class="chip ${miFilter==='pendiente'?'on':''}" onclick="miFilter='pendiente';renderMisTareas()"><i class="ti ti-clock"></i>Pendientes</button>
+      <button class="chip ${miFilter==='en_progreso'?'on':''}" onclick="miFilter='en_progreso';renderMisTareas()"><i class="ti ti-loader"></i>En progreso</button>
+      <button class="chip ${miFilter==='atrasado'?'on':''}" onclick="miFilter='atrasado';renderMisTareas()"><i class="ti ti-alarm"></i>Atrasadas</button>
+      <button class="chip ${miFilter==='completado'?'on':''}" onclick="miFilter='completado';renderMisTareas()"><i class="ti ti-check"></i>Completadas</button>
+    </div>
+    <div id="tareasList"></div>`;
+  renderTareasList();
+}
+
+function renderTareasList(){
+  const div=document.getElementById('tareasList');if(!div)return;
+  let tasks=DB.tasks.filter(t=>t.uid===CU.id);
+  if(miFilter!=='all'){
+    tasks=tasks.filter(t=>{
+      const s=taskStatus(t);
+      if(miFilter==='atrasado')return s==='atrasado';
+      if(miFilter==='completado')return t.status==='completado';
+      return t.status===miFilter;
+    });
+  }
+  tasks.sort((a,b)=>a.estEnd.localeCompare(b.estEnd));
+  if(!tasks.length){div.innerHTML='<div class="empty"><i class="ti ti-checklist"></i>Sin tareas en este filtro</div>';return}
+  div.innerHTML=tasks.map(t=>{
+    const f=getFleet(t.fleetId),m=getMT(t.mtId),s=taskStatus(t);
+    const isLate=s==='atrasado';
+    const isDone=t.status==='completado';
+    const deadlineClass=isDone?(t.actEnd<=t.estEnd?'deadline-ok':'deadline-late'):isLate?'deadline-late':'deadline-neutral';
+    const deadlineLabel=isDone?`Cerrada: ${t.actEnd}`:(isLate?`Venció: ${t.estEnd}`:`Cierre estimado: ${t.estEnd}`);
+    return`<div class="task-card">
+      <div class="task-card-head">
+        <div class="task-icon" style="background:${tBg(f.type)};color:${tColor(f.type)}">
+          <i class="ti ${tIcon(f.type)}"></i>
         </div>
-      </div>`).join('');
-
-    const more = tasks.length > 3
-      ? `<div style="font-size:11px;color:var(--muted);text-align:center;padding-top:6px">+${tasks.length-3} tarea(s) más</div>` : '';
-
-    return `
-      <div class="equip-card">
-        <div class="equip-header">
-          <div class="equip-identity">
-            <div class="equip-icon" style="background:${tFill(f.type)};color:${tColor(f.type)}">
-              <i class="ti ${tIcon(f.type)}"></i>
-            </div>
-            <div>
-              <div class="equip-name">${f.equip}</div>
-              <div class="equip-meta">${tasks.length} tarea(s) &middot; ${done} completada(s) &middot; ${wip} en progreso</div>
-            </div>
-          </div>
-          <div>
-            <div class="equip-pct" style="color:${tColor(f.type)}">${avg}%</div>
-            <div class="equip-pct-label">avance</div>
-          </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.name}</div>
+          <div class="task-meta">${f.name} · ${f.model||''}</div>
+          ${t.notes?`<div style="font-size:12px;color:var(--muted);margin-top:4px">${t.notes}</div>`:''}
         </div>
-        <div class="pbar"><div class="pfill" style="width:${avg}%;background:${tColor(f.type)}"></div></div>
-        ${rows}${more}
-      </div>`;
-  }).join('') || '<div class="empty"><i class="ti ti-search"></i>Sin equipos para mostrar</div>';
+        <div style="flex-shrink:0">${statusBadge(t)}</div>
+      </div>
+      <div class="pbar" style="margin-bottom:10px">
+        <div class="pfill" style="width:${t.prog}%;background:${isLate?'var(--red)':tColor(f.type)}"></div>
+      </div>
+      <div class="task-footer">
+        <span class="${deadlineClass}"><i class="ti ti-calendar" style="vertical-align:-2px"></i> ${deadlineLabel}</span>
+        ${!isDone?
+          `<button class="btn btn-primary btn-sm" onclick="openTareaUpdate('${t.id}')"><i class="ti ti-edit"></i>Actualizar</button>`
+          :`<span style="font-size:12px;color:var(--muted)">Archivos: ${t.files?.length||0}</span>`}
+      </div>
+    </div>`}).join('');
 }
 
-/* ── Nueva tarea ── */
-document.getElementById('fProg').addEventListener('input', e => {
-  document.getElementById('fProgVal').textContent = e.target.value + '%';
-});
-document.getElementById('fStatus').addEventListener('change', e => {
-  const p = document.getElementById('fProg');
-  const l = document.getElementById('fProgVal');
-  if (e.target.value === 'completado') { p.value = 100; l.textContent = '100%'; }
-  if (e.target.value === 'pendiente')  { p.value = 0;   l.textContent = '0%'; }
-  if (e.target.value === 'en_progreso' && (p.value == 0 || p.value == 100)) { p.value = 50; l.textContent = '50%'; }
-});
-
-function submitTask() {
-  const ev     = document.getElementById('fEquip').value;
-  const task   = document.getElementById('fTask').value.trim();
-  const status = document.getElementById('fStatus').value;
-  const prog   = parseInt(document.getElementById('fProg').value);
-  const notes  = document.getElementById('fNotes').value.trim();
-
-  /* Validación básica */
-  document.getElementById('fEquip').style.borderColor = !ev   ? 'var(--red)' : '';
-  document.getElementById('fTask').style.borderColor  = !task ? 'var(--red)' : '';
-  if (!ev || !task) return;
-
-  const [equipId, equip, type] = ev.split('|');
-  const user = curUser ? curUser.name : 'Sin asignar';
-  const area = curUser ? curUser.area : 'General';
-
-  data.push({ id: Date.now(), equipId, equip, type, area, user, task, status, progress: prog,
-    date: new Date().toISOString().slice(0,10), notes });
-  save();
-
-  /* Reset */
-  document.getElementById('fEquip').value  = '';
-  document.getElementById('fTask').value   = '';
-  document.getElementById('fStatus').value = 'pendiente';
-  document.getElementById('fProg').value   = 50;
-  document.getElementById('fProgVal').textContent = '50%';
-  document.getElementById('fNotes').value  = '';
-  document.getElementById('fEquip').style.borderColor = '';
-  document.getElementById('fTask').style.borderColor  = '';
-
-  const a = document.getElementById('alertOk');
-  a.style.display = 'flex';
-  setTimeout(() => a.style.display = 'none', 3000);
+function openTareaUpdate(id){
+  const t=DB.tasks.find(x=>x.id===id);
+  const f=getFleet(t.fleetId),m=getMT(t.mtId);
+  document.getElementById('modal').classList.add('modal-lg');
+  openModal(`Actualizar — ${m.name}`,`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:12px;background:var(--surface2);border-radius:8px">
+      <div class="task-icon" style="background:${tBg(f.type)};color:${tColor(f.type)};width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center">
+        <i class="ti ${tIcon(f.type)}"></i>
+      </div>
+      <div><div style="font-weight:700">${f.name}</div><div style="font-size:12px;color:var(--muted)">${f.model||''} · ${f.plate||''}</div></div>
+    </div>
+    <div class="fg-row fg-row-2">
+      <div class="fg"><label>Estado</label><select id="tu-status" onchange="onStatusChange()">
+        <option value="pendiente" ${t.status==='pendiente'?'selected':''}>Pendiente</option>
+        <option value="en_progreso" ${t.status==='en_progreso'?'selected':''}>En progreso</option>
+        <option value="completado" ${t.status==='completado'?'selected':''}>Completado</option>
+      </select></div>
+      <div class="fg"><label>Fecha estimada de cierre</label><input id="tu-end" type="date" value="${t.estEnd}"/></div>
+    </div>
+    <div class="fg"><label>Avance (%)</label>
+      <div class="range-row"><input type="range" id="tu-prog" min="0" max="100" step="5" value="${t.prog}" oninput="document.getElementById('tu-prog-val').textContent=this.value+'%'"/>
+      <span class="range-val" id="tu-prog-val">${t.prog}%</span></div>
+    </div>
+    <div class="fg" id="tu-actEnd-wrap" style="display:${t.status==='completado'?'block':'none'}">
+      <label>Fecha real de cierre</label><input id="tu-actEnd" type="date" value="${t.actEnd||TODAY}"/></div>
+    <div class="fg"><label>Notas / Observaciones</label><textarea id="tu-notes">${t.notes||''}</textarea></div>
+    <div class="fg">
+      <label>Respaldos</label>
+      <div class="upload-zone pending-tag" onclick="document.getElementById('tu-files').click()">
+        <i class="ti ti-cloud-upload"></i>
+        <div>Clic para cargar archivos de respaldo</div>
+        <div style="font-size:11px;margin-top:4px">PDF, imágenes, Excel — integración con servidor pendiente de configurar</div>
+      </div>
+      <input type="file" id="tu-files" multiple style="display:none" onchange="previewFiles(this)"/>
+      <div id="tu-files-list" style="margin-top:8px;font-size:12px;color:var(--muted)">${t.files?.length?t.files.map(f=>`<div>📎 ${f}</div>`).join(''):'Sin archivos cargados'}</div>
+    </div>`,
+    `<button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+     <button class="btn btn-primary" onclick="saveTareaUpdate('${id}')"><i class="ti ti-check"></i>Guardar actualización</button>`);
 }
 
-/* ── Fecha en topbar ── */
-document.getElementById('currentDate').textContent =
-  new Date().toLocaleDateString('es-CL', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+function onStatusChange(){
+  const s=document.getElementById('tu-status').value;
+  const wrap=document.getElementById('tu-actEnd-wrap');
+  if(wrap)wrap.style.display=s==='completado'?'block':'none';
+  const prog=document.getElementById('tu-prog');
+  const val=document.getElementById('tu-prog-val');
+  if(s==='completado'){prog.value=100;val.textContent='100%'}
+  if(s==='pendiente'){prog.value=0;val.textContent='0%'}
+}
 
-/* ── Init ── */
-renderUserList();
-renderDashboard();
-renderEquipment();
+function previewFiles(input){
+  const list=document.getElementById('tu-files-list');
+  if(!list)return;
+  const names=[...input.files].map(f=>f.name);
+  list.innerHTML=names.length?names.map(n=>`<div>📎 ${n} <span style="color:var(--amber)">(pendiente subir al servidor)</span></div>`).join(''):'Sin archivos';
+}
+
+function saveTareaUpdate(id){
+  const t=DB.tasks.find(x=>x.id===id);if(!t)return;
+  t.status=document.getElementById('tu-status').value;
+  t.estEnd=document.getElementById('tu-end').value;
+  t.prog=+document.getElementById('tu-prog').value;
+  t.notes=document.getElementById('tu-notes').value.trim();
+  if(t.status==='completado'){
+    t.actEnd=document.getElementById('tu-actEnd')?.value||TODAY;
+    t.prog=100;
+    const filesInput=document.getElementById('tu-files');
+    if(filesInput&&filesInput.files.length){
+      t.files=[...(t.files||[]),...[...filesInput.files].map(f=>f.name)];
+    }
+    if(!t.files?.length){toast('Para cerrar una tarea debes cargar al menos un respaldo','err');t.status='en_progreso';t.actEnd=null;saveDB();return}
+  }
+  saveDB();closeModal();document.getElementById('modal').classList.remove('modal-lg');renderTareasList();refreshCounts();toast('Tarea actualizada');
+}
+
+/* ══════════════════════════════════
+   EXCEL IMPORT / EXPORT
+══════════════════════════════════ */
+function downloadTemplate(type){
+  let data,filename;
+  if(type==='flota'){
+    data=[{Nombre:'Camión Ejemplo',Tipo:'camion',Patente:'AB-1234',Año:2020,Modelo:'Mercedes Actros',Área:'Transporte'}];
+    filename='plantilla_flota.xlsx';
+  } else {
+    data=[{Nombre:'Cambio de aceite',Categoría:'Preventivo',Descripción:'Cambio de aceite y filtros',DíasEstimados:1}];
+    filename='plantilla_mantenimientos.xlsx';
+  }
+  const ws=XLSX.utils.json_to_sheet(data);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Datos');
+  XLSX.writeFile(wb,filename);
+}
+
+function importExcel(input,type){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+      if(type==='flota'){
+        let added=0;
+        rows.forEach(r=>{
+          if(!r.Nombre)return;
+          DB.fleet.push({id:uid(),name:r.Nombre,type:(r.Tipo||'camion').toLowerCase(),
+            plate:r.Patente||'',year:r.Año||null,model:r.Modelo||'',area:r.Área||''});
+          added++;
+        });
+        saveDB();renderFlotaBody();refreshCounts();toast(`${added} equipo(s) importado(s)`);
+      } else {
+        let added=0;
+        rows.forEach(r=>{
+          if(!r.Nombre)return;
+          DB.maintTypes.push({id:uid(),name:r.Nombre,cat:r.Categoría||'Preventivo',
+            desc:r.Descripción||'',days:r.DíasEstimados||1});
+          added++;
+        });
+        saveDB();renderMantBody();refreshCounts();toast(`${added} tipo(s) importado(s)`);
+      }
+    }catch(err){toast('Error al leer el archivo Excel','err')}
+  };
+  reader.readAsBinaryString(file);
+  input.value='';
+}
+
+/* ══════════════════════════════════
+   MODAL
+══════════════════════════════════ */
+function openModal(title,body,foot=''){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=body;
+  document.getElementById('modalFoot').innerHTML=foot;
+  document.getElementById('overlay').classList.add('open');
+}
+function closeModal(){
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('modal').classList.remove('modal-lg');
+}
+
+/* ══════════════════════════════════
+   TOAST
+══════════════════════════════════ */
+let toastTimer;
+function toast(msg,type='ok'){
+  const el=document.getElementById('toast');
+  const icon=el.querySelector('i');
+  icon.className=type==='err'?'ti ti-alert-circle':'ti ti-circle-check';
+  document.getElementById('toastMsg').textContent=msg;
+  el.className='toast'+(type==='err'?' err':'');
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+/* ══════════════════════════════════
+   INIT
+══════════════════════════════════ */
+initLoginSelect();
 </script>
 </body>
 </html>
